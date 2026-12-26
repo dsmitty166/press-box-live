@@ -1,6 +1,6 @@
 
 import {
-  Division, ScheduleEntry, StandingRow, TeamSchedule, Game, GameStatus, Team, PlayerStats, GameOdds, Injury, ScoringPlay } from '../types';
+  Division, ScheduleEntry, StandingRow, TeamSchedule, Game, GameStatus, Team, PlayerStats, GameOdds, Injury, InjuryReport, ScoringPlay } from '../types';
 import { ballSpot, NO_SPOT } from '../utils/ballSpot';
 
 // Through this app's own nginx (`espn/...` -> https://site.api.espn.com/...; Vite
@@ -215,7 +215,7 @@ export const fetchSingleGame = async (gameId: string): Promise<Game | null> => {
       || (lastPreviousDrivePlays && lastPreviousDrivePlays[lastPreviousDrivePlays.length - 1]);
     const playState = latestPlay?.end;
 
-    // The ball, from that same play. /summary's plays name the team (V41).
+    // The ball, from that same play. /summary's plays name the team (V42).
     const spotOf = (e: any) => ({
       down: e.down || 0, yardLine: e.yardLine, spot: e.possessionText || '',
       distance: e.distance || 0, teamId: String(e.team?.id || ''),
@@ -302,31 +302,64 @@ const mapOdds = (data: any): GameOdds | null => {
 };
 
 /**
- * Both teams' injuries, in ESPN's order (latest update first). ESPN sends at
- * most 5 players a team. Healthy players a team leaves out of its game-day
- * squad are in the same list as "Out", with "Coach's Decision" for the injury:
- * they become "Inactive" and go last.
+ * The injuries in a game's summary: at most 5 players a team, the ones ESPN
+ * updated last. Healthy players a team leaves out of its game-day squad are in
+ * the same list as "Out", with "Coach's Decision" for the injury: "Inactive" here.
  */
 const mapInjuries = (data: any): Injury[] => {
   const given = (s?: string) => (s && s !== 'Not Specified' ? s : '');
-  const injured: Injury[] = [];
-  const healthy: Injury[] = [];
-  for (const t of data.injuries || []) {
-    for (const i of t.injuries || []) {
-      const type = given(i.details?.type);
-      const kind = given(i.details?.detail);
-      const isHealthy = /^coach/i.test(type);
-      (isHealthy ? healthy : injured).push({
-        teamId: t.team?.id || '',
-        name: i.athlete?.displayName || '',
-        position: i.athlete?.position?.abbreviation || '',
-        status: isHealthy ? 'Inactive' : i.status || '',
-        // "Knee - MCL, sprain", but "Concussion" once
-        detail: type && kind && kind !== type ? `${type}, ${kind.toLowerCase()}` : type || kind,
-      });
-    }
+  return (data.injuries || []).flatMap((t: any) => (t.injuries || []).map((i: any): Injury => {
+    const type = given(i.details?.type);
+    const kind = given(i.details?.detail);
+    return {
+      teamId: t.team?.id || '',
+      id: i.athlete?.id || '',
+      name: i.athlete?.displayName || '',
+      position: i.athlete?.position?.abbreviation || '',
+      status: /^coach/i.test(type) ? 'Inactive' : i.status || '',
+      // "Knee - MCL, sprain", but "Concussion" once
+      detail: type && kind && kind !== type ? `${type}, ${kind.toLowerCase()}` : type || kind,
+      updated: i.date || '',
+    };
+  }));
+};
+
+/** Everyone on a team's roster with an injury status, but not what the injury is. Null if it didn't load. */
+const fetchRosterInjuries = async (teamId: string): Promise<Injury[] | null> => {
+  try {
+    const response = await fetch(`${BASE_URL}/teams/${teamId}/roster`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const players = ((await response.json()).athletes || []).flatMap((group: any) => group.items || []);
+    if (!players.length) throw new Error('empty roster');
+    return players.filter((a: any) => a.injuries?.length).map((a: any): Injury => ({
+      teamId,
+      id: a.id || '',
+      name: a.displayName || '',
+      position: a.position?.abbreviation || '',
+      status: a.injuries[0].status || '',
+      detail: '',
+      updated: a.injuries[0].date || '',
+    }));
+  } catch (error) {
+    console.error('Error fetching a roster:', error);
+    return null;
   }
-  return [...injured, ...healthy];
+};
+
+const STATUS_RANK: Record<string, number> = { Out: 0, Doubtful: 1, Questionable: 2, Inactive: 4 };
+const statusRank = (status: string): number => STATUS_RANK[status] ?? 3;
+
+/**
+ * Every injured player on both teams: `latest` (from fetchPregame, which names
+ * the injury) plus the rest of each roster. The most serious status first,
+ * then the latest update.
+ */
+export const fetchInjuryReport = async (latest: Promise<Injury[]>, teamIds: string[]): Promise<InjuryReport> => {
+  const [named, ...rosters] = await Promise.all([latest, ...teamIds.map(fetchRosterInjuries)]);
+  const known = new Set(named.map(i => i.id));
+  const injuries = [...named, ...rosters.flatMap(r => r || []).filter(i => !known.has(i.id))]
+    .sort((a, b) => statusRank(a.status) - statusRank(b.status) || b.updated.localeCompare(a.updated));
+  return { injuries, complete: rosters.every(Boolean) };
 };
 
 /** What the details show before kickoff, from one `summary` request. */

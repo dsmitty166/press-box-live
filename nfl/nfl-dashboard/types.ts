@@ -72,7 +72,7 @@ export interface Game {
   week: number | null; // ESPN's own week number — NOT the same numbering NFL.com uses, see buildNflComGameUrl
   tv?: string[];       // US broadcast networks, from the scoreboard (V36)
   venue?: string;      // stadium, from the scoreboard (V36)
-  ball: BallSpot;      // its place on the field, who has it, and the red zone (V41)
+  ball: BallSpot;      // its place on the field, who has it, and the red zone (V42)
 }
 
 export interface ScoringPlay {
@@ -103,7 +103,14 @@ export interface Injury {
   name: string;
   position: string; // "LB"
   status: string;   // Out, Doubtful, Questionable, Injured Reserve; Inactive for a healthy player
-  detail: string;   // "Ankle, sprain", "Coach's Decision"
+  detail: string;   // "Ankle, sprain", "Coach's Decision"; '' when only the roster has the player
+  id: string;
+  updated: string;  // ISO time of ESPN's last update
+}
+
+export interface InjuryReport {
+  injuries: Injury[];
+  complete: boolean; // false if a team's roster didn't load, so players may be missing
 }
 
 // ---- My Team (V34, 2026-11-11) ----
