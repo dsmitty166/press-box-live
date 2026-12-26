@@ -45,7 +45,7 @@ Today's games across every sport, with games in progress first.
 
 <img src="docs/screenshots/nfl-game-phone.png" alt="Gridiron Live on a phone: a game's situation, field-position bar and scoring plays" width="300">
 
-**NCAAF Live (college football):** a week at a time, starting on the Top 25. The buttons above the games pick a conference or all of FBS. The CFP and AP rankings and the conference standings are beside the games.
+**NCAAF Live (college football):** a week at a time, starting on the Top 25. A live game's details show the ball's place on the field. The buttons above the games pick a conference or all of FBS. The CFP and AP rankings and the conference standings are beside the games.
 
 ![NCAAF Live: a week's Top 25 games with the CFP rankings beside them](docs/screenshots/ncaaf.png)
 

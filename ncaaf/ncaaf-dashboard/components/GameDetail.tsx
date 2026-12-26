@@ -84,6 +84,22 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
 
   const odds = detail?.odds;
 
+  // V11: Gridiron Live's ball-position bar. Away goal on the left, home goal on
+  // the right, end zones in the teams' colours; yellow = the first-down line.
+  const fieldBar = () => {
+    if (situation?.ballAt == null) return null;
+    const pct = (v: number) => `${(8.33 + v * 0.8333).toFixed(2)}%`;
+    const toward = situation.possessionTeamId === away.id ? 1 : -1;
+    const firstDown = situation.distance ? Math.max(0, Math.min(100, situation.ballAt + toward * situation.distance)) : null;
+    return (
+      <div className="field" role="img" aria-label={`Ball position: ${situation.downDistance}`}
+        style={{ '--ez': away.color, '--ez2': home.color } as React.CSSProperties}>
+        {firstDown != null && <i className="fd" style={{ left: pct(firstDown) }} />}
+        <i className="ball" style={{ left: pct(situation.ballAt) }} />
+      </div>
+    );
+  };
+
   return (
     <div className="modal" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={`${away.shortName} at ${home.shortName}`}>
@@ -115,6 +131,7 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
                 {situation?.lastPlay && <p>Last play: {situation.lastPlay}</p>}
               </div>
             )}
+            {game.status === GameStatus.LIVE && fieldBar()}
             {situation?.homeWinPct != null && (
               <WinBar awayLabel={away.abbreviation} homeLabel={home.abbreviation}
                 awayColor={away.color} homeColor={home.color} homePct={situation.homeWinPct} caption="Win probability (ESPN)" />

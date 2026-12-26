@@ -96,9 +96,15 @@ const mapTeam = (c: any): Team => {
 const mapSituation = (s: any): Situation | null => {
   if (!s) return null;
   const pct = s.lastPlay?.probability?.homeWinPercentage;
+  // ESPN's yardLine counts from the home team's goal line (checked 2026-12-26
+  // against its "ILL 43" text on 2,400 plays). Before a kickoff it's the
+  // kicking spot, with nobody in possession.
+  const spotted = !!s.possession && s.down > 0 && typeof s.yardLine === 'number';
   return {
     downDistance: s.downDistanceText || s.shortDownDistanceText || '',
     possessionTeamId: s.possession || '',
+    ballAt: spotted ? Math.max(0, Math.min(100, 100 - s.yardLine)) : null,
+    distance: s.distance > 0 ? s.distance : 0,
     isRedZone: !!s.isRedZone,
     lastPlay: (s.lastPlay?.text || '').trim(),
     homeWinPct: typeof pct === 'number' ? Math.round(pct * 100) : null,
