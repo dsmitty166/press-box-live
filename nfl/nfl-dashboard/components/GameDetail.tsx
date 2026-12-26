@@ -1,8 +1,8 @@
 
 import React, { useState, useEffect } from 'react';
-import { Game, GameStatus, GameOdds, ScoringPlay } from '../types';
+import { Game, GameStatus, GameOdds, Injury, ScoringPlay } from '../types';
 import PlayerStatsTable from './PlayerStatsTable';
-import { fetchGameSummary, fetchSingleGame, fetchGameOdds } from '../services/espnService';
+import { fetchGameSummary, fetchSingleGame, fetchPregame } from '../services/espnService';
 import HalftimeShow from './HalftimeShow';
 import TeamLogo from './TeamLogo';
 import { Ball, Pips } from './GameCard';
@@ -59,6 +59,7 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
     game.status === GameStatus.LIVE || game.status === GameStatus.HALFTIME ? new Date() : null
   );
   const [gameOdds, setGameOdds] = useState<GameOdds | null>(null);
+  const [injuries, setInjuries] = useState<Injury[]>([]);
   const [scoringPlays, setScoringPlays] = useState<ScoringPlay[]>([]);
   // Collapsed by default to keep scoring plays front and center while a game
   // is live; auto-expands once the game ends since the full box score is
@@ -137,9 +138,9 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
 
     loadDetailedStats();
 
-    // Real sportsbook line for scheduled games (not AI-generated).
+    // Real sportsbook line (not AI-generated) and injury report for scheduled games.
     if (game.status === GameStatus.SCHEDULED) {
-      fetchGameOdds(game.id).then(setGameOdds);
+      fetchPregame(game.id).then(p => { setGameOdds(p.odds); setInjuries(p.injuries); });
     }
 
     // Auto-refresh every 30 seconds for live/halftime games only
@@ -324,6 +325,33 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
                 </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Injury report: before kickoff only. ESPN's list is always today's, so
+            on a finished game it would show injuries from after it. */}
+        {isScheduled && injuries.length > 0 && (
+          <div className="sec">
+            <h4>Injury report</h4>
+            <div className="inj">
+              {[liveGame.awayTeam, liveGame.homeTeam].map(t => {
+                const list = injuries.filter(i => i.teamId === t.id);
+                return (
+                  <div key={t.id}>
+                    <h5><TeamLogo logo={t.logo} abbreviation={t.abbreviation} color={t.color} />{t.name}</h5>
+                    <ul>
+                      {list.length ? list.map((i, k) => (
+                        <li key={k}>
+                          <span>{i.name} <small>{[i.position, i.detail].filter(Boolean).join(' · ')}</small></span>
+                          <span className={/^(out|injured)/i.test(i.status) ? 'out' : ''}>{i.status}</span>
+                        </li>
+                      )) : <li><span>None listed</span></li>}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="inj-note">The latest updates from ESPN, up to 5 a team.</p>
           </div>
         )}
         {isScheduled && <div className="sec"><p className="notyet">Player stats appear once the game kicks off.</p></div>}

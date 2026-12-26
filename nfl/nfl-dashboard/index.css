@@ -240,6 +240,15 @@ footer.note { color: var(--muted); font-size: 12px; padding-block: 0 32px; }
 .proj .ln { font-family: var(--font-num); font-size: 14px; color: var(--muted); letter-spacing: .04em; }
 .wp { display: flex; height: 10px; border-radius: 5px; overflow: hidden; }
 .wp-lbl { display: flex; justify-content: space-between; font-family: var(--font-num); font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.inj { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 24px; }
+.inj h5 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.inj h5 .logo { width: 22px; height: 22px; }
+.inj ul { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.inj li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent); }
+.inj li small { color: var(--muted); }
+.inj li span:last-child:not(:first-child) { font-family: var(--font-num); color: var(--muted); white-space: nowrap; }
+.inj li span.out:last-child { color: var(--live); }
+.inj-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 .notyet { margin: 0; color: var(--muted); font-size: 14px; }
 .ht-full { position: relative; display: block; width: 100%; border: 0; padding: 0; background: none; cursor: pointer; text-align: left; }
 .ht-full { aspect-ratio: 16 / 9; }
