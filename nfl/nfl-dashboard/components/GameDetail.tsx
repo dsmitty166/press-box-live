@@ -208,20 +208,22 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
   };
 
   // The ball-position bar (kept at the user's request): away goal on the left,
-  // home goal on the right, end zones in the teams' colours; white = the ball,
-  // yellow = the first-down line. Needs a spot like "IND 37".
+  // home goal on the right, end zones in the teams' colours; the football = the ball,
+  // yellow = the first-down line. Needs a spot like "IND 37", or ESPN's bare
+  // "50" at midfield (V39: that used to hide the bar).
   const fieldBar = () => {
-    const m = /([A-Z]{2,3})\s+(\d+)/.exec(liveGame.yardLine || '');
-    if (!m) return null;
-    const yd = +m[2];
-    const fromAwayGoal = m[1] === liveGame.homeTeam.abbreviation ? 100 - yd : yd;
+    const spot = (liveGame.yardLine || '').trim();
+    const m = /([A-Z]{2,3})\s+(\d+)/.exec(spot);
+    if (!m && spot !== '50') return null;
+    const yd = m ? +m[2] : 50;
+    const fromAwayGoal = m?.[1] === liveGame.homeTeam.abbreviation ? 100 - yd : yd;
     const pct = (v: number) => `${(8.33 + v * 0.8333).toFixed(2)}%`;
     const dir = liveGame.awayTeam.possession ? 1 : liveGame.homeTeam.possession ? -1 : 0;
     const fd = dir && liveGame.down > 0 && liveGame.distance ? Math.max(0, Math.min(100, fromAwayGoal + dir * liveGame.distance)) : null;
     return (
       <div className="field" aria-label={`Ball at ${liveGame.yardLine}`}
         style={{ '--ez': liveGame.awayTeam.color, '--ez2': liveGame.homeTeam.color } as React.CSSProperties}>
-        <i style={{ left: pct(fromAwayGoal) }} />
+        <i className="ball" style={{ left: pct(fromAwayGoal) }} />
         {fd != null && <i className="fd" style={{ left: pct(fd) }} />}
       </div>
     );
