@@ -3,12 +3,14 @@
 #
 # - A version tag (git tag v1.2.0 && git push origin v1.2.0) publishes
 #   1.2.0, 1.2 and latest.
-# - "Run workflow" on the Actions tab publishes the chosen branch's name
-#   (e.g. main), for testing before a release.
+# - Every push to main (a merged pull request too) publishes main.
+# - "Run workflow" on the Actions tab publishes the chosen branch's name,
+#   for testing before merging.
 name: Image
 
 on:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
