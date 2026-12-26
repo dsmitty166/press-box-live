@@ -30,7 +30,7 @@ export interface Tile {
   home: Side;
   /** "World Series - Game 2", bowl and playoff names. */
   note: string;
-  /** Football: the id of the team with the ball in the red zone, or ''. */
+  /** Football: the id of the team with the ball inside the other team's 20, or ''. */
   redZone: string;
   /** ESPN's type and text for the last play. */
   lastPlay: string;

@@ -1,6 +1,7 @@
 import {
   Conference, Game, GameDetailData, GameOdds, GameStatus, Leader, PlayerStats, RankEntry, Rankings, Scoreboard,
   ScoringPlay, Situation, StandingRow, Team, TeamStat, WeekEntry, FbsTeam, TeamSchedule, TeamScheduleEntry } from '../types';
+import { ballSpot } from '../utils/ballSpot';
 
 // ESPN's public site API — same host and response shapes as the NFL app,
 // only the sport slug differs. No auth. Called through this app's own
@@ -93,19 +94,20 @@ const mapTeam = (c: any): Team => {
   };
 };
 
-const mapSituation = (s: any): Situation | null => {
+const mapSituation = (s: any, gameId: string, homeId: string): Situation | null => {
   if (!s) return null;
   const pct = s.lastPlay?.probability?.homeWinPercentage;
-  // ESPN's yardLine counts from the home team's goal line (checked 2026-12-26
-  // against its "ILL 43" text on 2,400 plays). Before a kickoff it's the
-  // kicking spot, with nobody in possession.
-  const spotted = !!s.possession && s.down > 0 && typeof s.yardLine === 'number';
   return {
     downDistance: s.downDistanceText || s.shortDownDistanceText || '',
-    possessionTeamId: s.possession || '',
-    ballAt: spotted ? Math.max(0, Math.min(100, 100 - s.yardLine)) : null,
-    distance: s.distance > 0 ? s.distance : 0,
-    isRedZone: !!s.isRedZone,
+    // ESPN's yardLine counts from the home team's goal line (checked 2026-12-26
+    // against its "ILL 43" text on 2,400 plays).
+    ball: ballSpot(gameId, homeId, {
+      down: s.down || 0,
+      yardLine: s.yardLine,
+      spot: s.possessionText || '',
+      distance: s.distance || 0,
+      teamId: String(s.possession || s.lastPlay?.end?.team?.id || ''),
+    }),
     lastPlay: (s.lastPlay?.text || '').trim(),
     homeWinPct: typeof pct === 'number' ? Math.round(pct * 100) : null,
   };
@@ -118,7 +120,7 @@ const mapEvent = (event: any): Game | null => {
   if (!comp || !home?.team || !away?.team) return null;
   const { status, statusLabel } = mapStatus(event.status);
   const live = status === GameStatus.LIVE || status === GameStatus.HALFTIME;
-  const situation = live ? mapSituation(comp.situation) : null;
+  const situation = live ? mapSituation(comp.situation, event.id, home.team.id) : null;
   const venue = comp.venue || {};
   const leaders: Leader[] = (comp.leaders || [])
     .filter((l: any) => l.leaders?.[0]?.athlete)

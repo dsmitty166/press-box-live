@@ -1,4 +1,6 @@
 
+import { BallSpot } from './utils/ballSpot';
+
 export enum GameStatus {
   SCHEDULED = 'SCHEDULED',
   LIVE = 'LIVE',
@@ -70,7 +72,7 @@ export interface Game {
   week: number | null; // ESPN's own week number — NOT the same numbering NFL.com uses, see buildNflComGameUrl
   tv?: string[];       // US broadcast networks, from the scoreboard (V36)
   venue?: string;      // stadium, from the scoreboard (V36)
-  redZone?: boolean;   // ESPN's red zone flag, from the scoreboard (V38)
+  ball: BallSpot;      // its place on the field, who has it, and the red zone (V42)
 }
 
 export interface ScoringPlay {

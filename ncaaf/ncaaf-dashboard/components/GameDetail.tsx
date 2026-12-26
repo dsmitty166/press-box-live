@@ -4,6 +4,7 @@ import { fetchGameDetail, periodLabel } from '../services/espnService';
 import { conferenceTag, isLive } from '../utils/games';
 import { formatKickoffTime } from '../utils/date';
 import StatusPill from './StatusPill';
+import { NO_SPOT } from '../utils/ballSpot';
 import TeamLogo from './TeamLogo';
 import PlayerStatsTable from './PlayerStatsTable';
 
@@ -61,6 +62,7 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
   const { home, away, situation } = game;
   const scheduled = game.status === GameStatus.SCHEDULED;
   const where = [game.venue, game.city].filter(Boolean).join(' · ');
+  const ball = (game.status === GameStatus.LIVE && situation?.ball) || NO_SPOT;
   const teamOf = (id: string) => (id === home.id ? home : away);
 
   const periods = Math.max(home.linescores.length, away.linescores.length);
@@ -71,6 +73,7 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
     const o = game[side === 'home' ? 'away' : 'home'];
     const lost = game.status === GameStatus.FINAL && t.score < o.score;
     const points = scored?.[t.id];
+    const redZone = ball.redZone && ball.teamId === t.id && !points;
     return (
       <div className={`side${lost ? ' lost' : ''}${points ? ' scored' : ''}`}>
         <TeamLogo teamId={t.id} logo={t.logo} abbreviation={t.abbreviation} color={t.color} size="lg" />
@@ -78,6 +81,7 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
         <div className="br">{t.nickname}{t.record && ` · ${t.record}`}</div>
         <div className="bs">{scheduled ? '' : t.score}</div>
         {points && <span className="pts">{points}</span>}
+        {redZone && <span className="rz">RED ZONE</span>}
       </div>
     );
   };
@@ -85,17 +89,16 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
   const odds = detail?.odds;
 
   // V11: Gridiron Live's ball-position bar. Away goal on the left, home goal on
-  // the right, end zones in the teams' colours; yellow = the first-down line.
+  // the right, end zones in the teams' colours; yellow = the first-down line, red
+  // = the red zone while a team is in it. V12: drawn for as long as the game is on.
   const fieldBar = () => {
-    if (situation?.ballAt == null) return null;
-    const pct = (v: number) => `${(8.33 + v * 0.8333).toFixed(2)}%`;
-    const toward = situation.possessionTeamId === away.id ? 1 : -1;
-    const firstDown = situation.distance ? Math.max(0, Math.min(100, situation.ballAt + toward * situation.distance)) : null;
+    const pct = (yards: number) => `${(8.33 + yards * 0.8333).toFixed(2)}%`;
     return (
-      <div className="field" role="img" aria-label={`Ball position: ${situation.downDistance}`}
+      <div className="field" role="img" aria-label={situation?.downDistance ? `Ball position: ${situation.downDistance}` : 'The field, between plays'}
         style={{ '--ez': away.color, '--ez2': home.color } as React.CSSProperties}>
-        {firstDown != null && <i className="fd" style={{ left: pct(firstDown) }} />}
-        <i className="ball" style={{ left: pct(situation.ballAt) }} />
+        {ball.redZone && <i className="rzone" style={{ left: pct(ball.teamId === home.id ? 0 : 80) }} />}
+        {ball.firstDown != null && <i className="fd" style={{ left: pct(ball.firstDown) }} />}
+        {ball.at != null && <i className="ball" style={{ left: pct(ball.at) }} />}
       </div>
     );
   };
@@ -127,7 +130,6 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
             ) : (
               <div className="situ">
                 <span className="dd">{situation?.downDistance || 'Between plays'}</span>
-                {situation?.isRedZone && <span className="rz">RED ZONE</span>}
                 {situation?.lastPlay && <p>Last play: {situation.lastPlay}</p>}
               </div>
             )}

@@ -34,18 +34,18 @@ Today's games across every sport, with games in progress first.
 - **One section per sport** follows, each with a link to its app. A sport with no games today takes a single line saying when its next games are.
 - **The row of sport buttons** jumps to a sport's section. **Live now** shows only games in progress.
 - **Leagues**, at the right end of that row, hides the leagues you don't follow: uncheck a sport, or just some of the soccer leagues. Games for teams you've picked still show in My Teams. Like favorites, this is saved in the browser you're using.
-- **Football:** a team that scores is highlighted for 2 minutes with the kind of score (TOUCHDOWN, FIELD GOAL, …), and a team with the ball inside the other team's 20 is marked RED ZONE. Gridiron Live and NCAAF Live do the same.
+- **Football:** a team that scores is highlighted for 2 minutes with the kind of score (TOUCHDOWN, FIELD GOAL, …), and a team with the ball inside the other team's 20 is highlighted in red, RED ZONE, while it's there. Gridiron Live and NCAAF Live do the same.
 - **Tap a game** to open it in its own app, straight into its details.
 
 <img src="docs/screenshots/press-box-live-phone-dark.png" alt="Press Box Live on a phone in dark mode" width="300">
 
 ## The apps
 
-**Gridiron Live (NFL):** the day's or the week's games. A live game shows the down and distance and the ball's place on the field. Details have scoring plays, player stats and, before kickoff, the betting line, projected winner and injury report. There's a halftime show and standings beside the games.
+**Gridiron Live (NFL):** the day's or the week's games. A live game shows the down and distance and the ball's place on the field, with the red zone in red while a team is in it. Details have scoring plays, player stats and, before kickoff, the betting line, projected winner and injury report. There's a halftime show and standings beside the games.
 
 <img src="docs/screenshots/nfl-game-phone.png" alt="Gridiron Live on a phone: a game's situation, field-position bar and scoring plays" width="300">
 
-**NCAAF Live (college football):** a week at a time, starting on the Top 25. A live game's details show the ball's place on the field. The buttons above the games pick a conference or all of FBS. The CFP and AP rankings and the conference standings are beside the games.
+**NCAAF Live (college football):** a week at a time, starting on the Top 25. A live game's details show the ball's place on the field, with the red zone in red while a team is in it. The buttons above the games pick a conference or all of FBS. The CFP and AP rankings and the conference standings are beside the games.
 
 ![NCAAF Live: a week's Top 25 games with the CFP rankings beside them](docs/screenshots/ncaaf.png)
 

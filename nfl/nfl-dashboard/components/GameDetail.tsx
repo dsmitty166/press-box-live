@@ -169,6 +169,7 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
   const isScheduled = liveGame.status === GameStatus.SCHEDULED;
   const isHalftime = liveGame.status === GameStatus.HALFTIME;
   const isLive = liveGame.status === GameStatus.LIVE;
+  const ball = liveGame.ball;
   // Scoring Plays / Player Performance are normally hidden during halftime
   // (the animation takes over), but stay reachable via isHalftimeStatsView.
   const showGameDetails = !isScheduled && (!isHalftime || isHalftimeStatsView);
@@ -196,6 +197,7 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
     const o = k === 'home' ? liveGame.awayTeam : liveGame.homeTeam;
     const lost = isFinal && t.score < o.score;
     const points = scored?.[t.id];
+    const redZone = ball.redZone && ball.teamId === t.id && !points;
     return (
       <div className={`side${lost ? ' lost' : ''}${points ? ' scored' : ''}`}>
         <TeamLogo logo={t.logo} abbreviation={t.abbreviation} color={t.color} />
@@ -206,36 +208,26 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
         </div>
         {!isScheduled && <div className="bs">{t.score}</div>}
         {points && <span className="pts">{points}</span>}
+        {redZone && <span className="rz">RED ZONE</span>}
       </div>
     );
   };
 
   // The ball-position bar (kept at the user's request): away goal on the left,
   // home goal on the right, end zones in the teams' colours; the football = the ball,
-  // yellow = the first-down line. Needs a spot like "IND 37", or ESPN's bare
-  // "50" at midfield (V39: that used to hide the bar).
+  // yellow = the first-down line, red = the red zone while a team is in it.
+  // V42: drawn for as long as the game is on, from ESPN's yard line.
   const fieldBar = () => {
-    const spot = (liveGame.yardLine || '').trim();
-    const m = /([A-Z]{2,3})\s+(\d+)/.exec(spot);
-    if (!m && spot !== '50') return null;
-    const yd = m ? +m[2] : 50;
-    const fromAwayGoal = m?.[1] === liveGame.homeTeam.abbreviation ? 100 - yd : yd;
-    const pct = (v: number) => `${(8.33 + v * 0.8333).toFixed(2)}%`;
-    const dir = liveGame.awayTeam.possession ? 1 : liveGame.homeTeam.possession ? -1 : 0;
-    const fd = dir && liveGame.down > 0 && liveGame.distance ? Math.max(0, Math.min(100, fromAwayGoal + dir * liveGame.distance)) : null;
+    const pct = (yards: number) => `${(8.33 + yards * 0.8333).toFixed(2)}%`;
     return (
-      <div className="field" aria-label={`Ball at ${liveGame.yardLine}`}
+      <div className="field" role="img" aria-label={liveGame.yardLine ? `Ball on ${liveGame.yardLine}` : 'The field, between plays'}
         style={{ '--ez': liveGame.awayTeam.color, '--ez2': liveGame.homeTeam.color } as React.CSSProperties}>
-        <i className="ball" style={{ left: pct(fromAwayGoal) }} />
-        {fd != null && <i className="fd" style={{ left: pct(fd) }} />}
+        {ball.redZone && <i className="rzone" style={{ left: pct(ball.teamId === liveGame.homeTeam.id ? 0 : 80) }} />}
+        {ball.firstDown != null && <i className="fd" style={{ left: pct(ball.firstDown) }} />}
+        {ball.at != null && <i className="ball" style={{ left: pct(ball.at) }} />}
       </div>
     );
   };
-
-  // The flag comes from the scoreboard and the spot from /summary, each on its
-  // own 30-second refresh: no tag while the spot shown is outside the 20.
-  const yard = /\d+/.exec(liveGame.yardLine || '');
-  const inRedZone = game.redZone && (!yard || +yard[0] <= 20);
   const possTeam = liveGame.awayTeam.possession ? liveGame.awayTeam : liveGame.homeTeam.possession ? liveGame.homeTeam : null;
   const nflComUrl = buildNflComGameUrl(liveGame);
 
@@ -275,7 +267,7 @@ const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
               {liveGame.down > 0 && <span className="chip">{ordinal(liveGame.down)} &amp; {liveGame.distance}</span>}
               {liveGame.yardLine && <span className="yl">Ball on {liveGame.yardLine}</span>}
               {possTeam && <span>{possTeam.abbreviation} ball</span>}
-              {inRedZone && <span className="rz">RED ZONE</span>}
+              {!(liveGame.down > 0) && <span className="yl">Between plays</span>}
             </div>
             <p className="lastplay">{liveGame.lastPlay}</p>
             {fieldBar()}
