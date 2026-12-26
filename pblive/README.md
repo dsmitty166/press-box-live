@@ -21,7 +21,7 @@ Step by step, with Docker Compose, updating and troubleshooting: **[INSTALL.md](
 docker run -d --name press-box-live -p 8080:8080 --restart unless-stopped ghcr.io/kjdavwork/press-box-live
 ```
 
-Then open `http://<your-server>:8080/`. The image is built for amd64 and arm64 by `.github/workflows/image.yml` on each release.
+Then open `http://<your-server>:8080/`. The image is built for amd64 and arm64 by `.github/workflows/image.yml` on each release, and as `:main` on every push to `main`.
 
 To build it yourself instead, from the repository root:
 
