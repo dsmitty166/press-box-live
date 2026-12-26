@@ -1,3 +1,5 @@
+import { BallSpot } from './utils/ballSpot';
+
 export enum GameStatus {
   SCHEDULED = 'SCHEDULED',
   LIVE = 'LIVE',
@@ -36,12 +38,8 @@ export interface Team {
 
 export interface Situation {
   downDistance: string; // pre-formatted by ESPN, e.g. "1st & Goal at ND 8"
-  possessionTeamId: string;
-  /** The ball's yards from the away team's goal line, 0–100 (V11); null between plays (kickoffs, timeouts after a score). */
-  ballAt: number | null;
-  /** Yards to a first down. */
-  distance: number;
-  isRedZone: boolean;
+  /** The ball's place on the field, who has it, and the red zone (V12). */
+  ball: BallSpot;
   lastPlay: string;
   /** 0–100, from the last play's ESPN win-probability model; null when not given. */
   homeWinPct: number | null;

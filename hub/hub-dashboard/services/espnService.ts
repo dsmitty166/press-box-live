@@ -1,4 +1,5 @@
 import { GolfEvent, GolfRow, NextDay, Side, SportKey, Tile } from '../types';
+import { ballSpot } from '../utils/ballSpot';
 
 // ESPN's public site API, through this container's own nginx (`espn/...`),
 // like every app. The only file that reads raw ESPN JSON. One scoreboard per
@@ -62,6 +63,14 @@ const mapEvent = (sport: SportKey, feed: Feed, e: any): Tile | null => {
   if (!home || !away) return null;
   const t = c.status?.type || e.status?.type || {};
   const sit = c.situation;
+  const football = (sport === 'nfl' || sport === 'ncaaf') && t.state === 'in' && t.name !== 'STATUS_HALFTIME';
+  const ball = football && sit ? ballSpot(String(e.id), String(home.team?.id ?? ''), {
+    down: sit.down || 0,
+    yardLine: sit.yardLine,
+    spot: sit.possessionText || '',
+    distance: sit.distance || 0,
+    teamId: String(sit.possession || sit.lastPlay?.end?.team?.id || ''),
+  }) : null;
   return {
     id: String(e.id),
     sport,
@@ -74,7 +83,7 @@ const mapEvent = (sport: SportKey, feed: Feed, e: any): Tile | null => {
     away: side(away),
     home: side(home),
     note: (c.notes || [])[0]?.headline || '',
-    redZone: t.state === 'in' && t.name !== 'STATUS_HALFTIME' && sit?.isRedZone ? String(sit.possession ?? '') : '',
+    redZone: ball?.redZone ? ball.teamId : '',
     lastPlay: [sit?.lastPlay?.type?.text, sit?.lastPlay?.text].filter(Boolean).join(' '),
   };
 };

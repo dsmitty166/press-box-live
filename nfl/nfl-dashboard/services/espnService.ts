@@ -1,6 +1,7 @@
 
 import {
   Division, ScheduleEntry, StandingRow, TeamSchedule, Game, GameStatus, Team, PlayerStats, GameOdds, Injury, ScoringPlay } from '../types';
+import { ballSpot, NO_SPOT } from '../utils/ballSpot';
 
 // Through this app's own nginx (`espn/...` -> https://site.api.espn.com/...; Vite
 // does the same in `npm run dev`), relative to the page so it also works under
@@ -84,6 +85,15 @@ const fetchScoreboardForSingleDate = async (date?: string): Promise<Game[]> => {
       if (statusType === 'STATUS_HALFTIME') status = GameStatus.HALFTIME;
       if (statusType === 'STATUS_FINAL') status = GameStatus.FINAL;
 
+      // No `possession` right after a kickoff: the last play's team has it.
+      const ball = status !== GameStatus.LIVE ? NO_SPOT : ballSpot(event.id, homeCompetitor.team.id, situation ? {
+        down: situation.down || 0,
+        yardLine: situation.yardLine,
+        spot: situation.possessionText || '',
+        distance: situation.distance || 0,
+        teamId: String(situation.possession || situation.lastPlay?.end?.team?.id || ''),
+      } : null);
+
       // ESPN's /scoreboard puts live per-team timeout counts on `situation`,
       // alongside down/distance/possessionText — confirmed live 2026-08-15
       // against 3 simultaneous preseason games (situation.homeTimeouts /
@@ -103,7 +113,7 @@ const fetchScoreboardForSingleDate = async (date?: string): Promise<Game[]> => {
         score: parseInt(comp.score) || 0,
         timeoutsLeft: readTeamTimeouts(comp.homeAway === 'home' || comp.role === 'home' ? 'home' : 'away'),
         turnovers: 0,
-        possession: situation?.possession === comp.team.id,
+        possession: (ball.teamId || situation?.possession) === comp.team.id,
         color: `#${comp.team.color || '334155'}`,
         alternateColor: `#${comp.team.alternateColor || '64748b'}`,
         logo: comp.team.logo || '',
@@ -129,7 +139,7 @@ const fetchScoreboardForSingleDate = async (date?: string): Promise<Game[]> => {
         week: event.week?.number ?? null,
         tv: (competition.broadcasts || []).flatMap((b: any) => b.names || []),
         venue: competition.venue?.fullName || '',
-        redZone: status === GameStatus.LIVE && !!situation?.isRedZone,
+        ball,
       };
     }).filter((g: any): g is Game => g !== null);
 };
@@ -205,6 +215,14 @@ export const fetchSingleGame = async (gameId: string): Promise<Game | null> => {
       || (lastPreviousDrivePlays && lastPreviousDrivePlays[lastPreviousDrivePlays.length - 1]);
     const playState = latestPlay?.end;
 
+    // The ball, from that same play. /summary's plays name the team (V41).
+    const spotOf = (e: any) => ({
+      down: e.down || 0, yardLine: e.yardLine, spot: e.possessionText || '',
+      distance: e.distance || 0, teamId: String(e.team?.id || ''),
+    });
+    const ball = gameStatus !== GameStatus.LIVE ? NO_SPOT
+      : ballSpot(event.id, homeCompetitor.team.id, playState ? spotOf(playState) : null);
+
     // Unlike /scoreboard, /summary has no `situation` object at all (no
     // top-level key, confirmed against a real response) and its competitor
     // objects carry no timeout field either — so there's no live timeout
@@ -221,7 +239,7 @@ export const fetchSingleGame = async (gameId: string): Promise<Game | null> => {
         score: parseInt(comp.score) || 0,
         timeoutsLeft: 3,
         turnovers: 0,
-        possession: comp.possession === true,
+        possession: ball.teamId ? ball.teamId === comp.team.id : comp.possession === true,
         color: `#${comp.team.color || '334155'}`,
         alternateColor: `#${comp.team.alternateColor || '64748b'}`,
         logo: comp.team.logos?.[0]?.href || comp.team.logo || '',
@@ -245,6 +263,7 @@ export const fetchSingleGame = async (gameId: string): Promise<Game | null> => {
       seasonYear: event.season?.year ?? null,
       seasonType: event.season?.type ?? null,
       week: (typeof event.week === 'number' ? event.week : event.week?.number) ?? null,
+      ball,
     };
   } catch (error) {
     console.error('Error fetching single game:', error);

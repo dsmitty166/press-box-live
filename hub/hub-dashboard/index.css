@@ -155,5 +155,7 @@ a.tile { color: inherit; text-decoration: none; }
 @keyframes scored { 50% { background: color-mix(in srgb, var(--win) 45%, transparent); } }
 .pts, .rz { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; font-family: var(--font-display); font-weight: 700; font-size: 11px; line-height: 1.45; letter-spacing: .04em; vertical-align: 1px; }
 .pts { color: var(--surface); background: var(--win); }
-.rz { color: var(--live); background: var(--live-soft); }
-@media (prefers-reduced-motion: reduce) { .tm.scored { animation: none; } }
+.rz { color: var(--surface); background: var(--live); }
+.tm.redzone { margin-inline: -10px; padding-inline: 10px; background: color-mix(in srgb, var(--live) 16%, transparent); animation: redzone 1s ease-in-out 3; }
+@keyframes redzone { 50% { background: color-mix(in srgb, var(--live) 45%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .tm.scored, .tm.redzone { animation: none; } }
