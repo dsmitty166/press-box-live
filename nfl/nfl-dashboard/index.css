@@ -248,6 +248,10 @@ footer.note { color: var(--muted); font-size: 12px; padding-block: 0 32px; }
 .inj li small { color: var(--muted); }
 .inj li span:last-child:not(:first-child) { font-family: var(--font-num); color: var(--muted); white-space: nowrap; }
 .inj li span.out:last-child { color: var(--live); }
+.inj summary { padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent); cursor: pointer; list-style: none; font-family: var(--font-num); font-weight: 700; font-size: 13px; letter-spacing: .06em; color: var(--muted); }
+.inj summary::-webkit-details-marker { display: none; }
+.inj summary::before { content: "▸"; display: inline-block; margin-right: 6px; transition: transform .15s; }
+.inj details[open] summary::before { transform: rotate(90deg); }
 .inj-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 .notyet { margin: 0; color: var(--muted); font-size: 14px; }
 .ht-full { position: relative; display: block; width: 100%; border: 0; padding: 0; background: none; cursor: pointer; text-align: left; }
