@@ -11,11 +11,13 @@ interface Props {
   /** The board's copy of the game — App keeps it current through its own poll. */
   game: Game;
   onClose: () => void;
+  /** Teams that scored in the last two minutes (V10): team id -> "TOUCHDOWN". */
+  scored?: Record<string, string>;
 }
 
 const DETAIL_POLL_MS = 30000;
 
-const GameDetail: React.FC<Props> = ({ game, onClose }) => {
+const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
   const [detail, setDetail] = useState<GameDetailData | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [statsOpen, setStatsOpen] = useState(game.status === GameStatus.FINAL);
@@ -68,12 +70,14 @@ const GameDetail: React.FC<Props> = ({ game, onClose }) => {
     const t = game[side];
     const o = game[side === 'home' ? 'away' : 'home'];
     const lost = game.status === GameStatus.FINAL && t.score < o.score;
+    const points = scored?.[t.id];
     return (
-      <div className={`side${lost ? ' lost' : ''}`}>
+      <div className={`side${lost ? ' lost' : ''}${points ? ' scored' : ''}`}>
         <TeamLogo teamId={t.id} logo={t.logo} abbreviation={t.abbreviation} color={t.color} size="lg" />
         <div className="bn">{t.rank && <span className="rk">{t.rank}</span>}{t.location}</div>
         <div className="br">{t.nickname}{t.record && ` · ${t.record}`}</div>
         <div className="bs">{scheduled ? '' : t.score}</div>
+        {points && <span className="pts">{points}</span>}
       </div>
     );
   };

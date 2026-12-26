@@ -3,6 +3,7 @@ import { GolfEvent, NextDay, SportKey, Tile } from './types';
 import { fetchGolf, fetchNextDay, fetchSportDay } from './services/espnService';
 import { SPORT, SPORTS, hasAnyFavorite, isFavorite, readFavorites, sportOn } from './utils/links';
 import { HIDDEN_KEY, hiddenCount, isHidden, readHidden, saveHidden } from './utils/leagues';
+import { useScored } from './utils/scores';
 import { GameTile, GolfTile } from './components/GameTile';
 import { LeaguePicker } from './components/LeaguePicker';
 
@@ -44,6 +45,8 @@ function App() {
   const [league, setLeague] = useState('All');
   const [favorites, setFavorites] = useState(readFavorites);
   const [hidden, setHidden] = useState(readHidden);
+  // V10: football teams that scored in the last two minutes.
+  const [scored, noteScored] = useScored();
   const picker = useRef<HTMLDialogElement>(null);
   const nextFetched = useRef<Partial<Record<TeamSport, number>>>({});
   const lastLoad = useRef(0);
@@ -89,6 +92,7 @@ function App() {
       for (const [s, list] of results) if (list) out[s] = list;
       return out;
     });
+    noteScored(results.flatMap(([s, list]) => (s === 'nfl' || s === 'ncaaf' ? list || [] : [])).map(t => ({ id: t.id, lastPlay: t.lastPlay, teams: [t.away, t.home] })));
     setFailed(Object.fromEntries(results.map(([s, list]) => [s, list === null])));
     setGolf(prev => g ?? (prev === undefined ? null : prev));
     setLoaded(true);
@@ -103,7 +107,7 @@ function App() {
     const ok = !results.length || results.some(([, list]) => list !== null);
     const live = results.some(([, list]) => (list || []).some(x => x.state === 'in' && (!isHidden(x, hidden) || isFavorite(x, favs)))) || g?.state === 'in';
     return { ok, live };
-  }, [hidden]);
+  }, [hidden, noteScored]);
 
   useEffect(() => {
     let cancelled = false, failures = 0, live = false;
@@ -215,7 +219,7 @@ function App() {
           <a className="app" href={info.path}>{info.app} ▶</a>
         </div>
         {leagues}
-        <div className="tiles">{list.slice(0, cap).map(t => <GameTile key={`${t.sport}-${t.id}`} t={t} />)}</div>
+        <div className="tiles">{list.slice(0, cap).map(t => <GameTile key={`${t.sport}-${t.id}`} t={t} scored={scored[t.id]} />)}</div>
         {list.length > cap && <button type="button" className="more" onClick={() => setExpanded(prev => new Set(prev).add(x.s))}>Show all {list.length}</button>}
       </section>,
     );
@@ -251,7 +255,7 @@ function App() {
           <>
             <section className="mine">
               <div className="sec-h"><h2>My Teams</h2><span className="cnt">From each app’s My Team</span></div>
-              {mine.length > 0 && <div className="tiles">{mine.map(t => <GameTile key={`m-${t.sport}-${t.id}`} t={t} showSport />)}</div>}
+              {mine.length > 0 && <div className="tiles">{mine.map(t => <GameTile key={`m-${t.sport}-${t.id}`} t={t} scored={scored[t.id]} showSport />)}</div>}
               <p className="src">
                 {!hasFavorites ? 'Pick teams in any app’s My Team, or players in Fairway Live, and they show up here.'
                   : !mine.length ? 'Your teams don’t play today.' : ''}

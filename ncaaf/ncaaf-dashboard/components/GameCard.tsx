@@ -10,6 +10,8 @@ interface Props {
   onClick: () => void;
   /** The My Team favorite plays in it (V6). */
   mine?: boolean;
+  /** Teams that scored in the last two minutes (V10): team id -> "TOUCHDOWN". */
+  scored?: Record<string, string>;
 }
 
 const recordLine = (t: Team): string => {
@@ -19,13 +21,13 @@ const recordLine = (t: Team): string => {
   return [t.record, confPart].filter(Boolean).join(' · ');
 };
 
-const TeamRow: React.FC<{ game: Game; side: 'home' | 'away' }> = ({ game, side }) => {
+const TeamRow: React.FC<{ game: Game; side: 'home' | 'away'; scored?: string }> = ({ game, side, scored }) => {
   const team = game[side];
   const other = game[side === 'home' ? 'away' : 'home'];
   const lost = game.status === GameStatus.FINAL && team.score < other.score;
   const hasBall = game.situation?.possessionTeamId === team.id;
   return (
-    <div className={`team${lost ? ' lost' : ''}`}>
+    <div className={`team${lost ? ' lost' : ''}${scored ? ' scored' : ''}`}>
       <TeamLogo teamId={team.id} logo={team.logo} abbreviation={team.abbreviation} color={team.color} />
       <div className="t-name">
         <div className="nm">
@@ -33,7 +35,7 @@ const TeamRow: React.FC<{ game: Game; side: 'home' | 'away' }> = ({ game, side }
           <span className="nm-text">{team.shortName}</span>
           {hasBall && <span className="poss" title="Has the ball">●</span>}
         </div>
-        <div className="rec">{recordLine(team)}</div>
+        <div className="rec">{scored ? <span className="pts">{scored}</span> : recordLine(team)}</div>
       </div>
       <div className="score">{game.status === GameStatus.SCHEDULED ? '' : team.score}</div>
     </div>
@@ -60,7 +62,7 @@ const Footer: React.FC<{ game: Game }> = ({ game }) => {
     : <span />;
 };
 
-const GameCard: React.FC<Props> = ({ game, onClick, mine }) => (
+const GameCard: React.FC<Props> = ({ game, onClick, mine, scored }) => (
   <button
     className={`card${isLive(game) ? ' is-live' : ''}${mine ? ' mine' : ''}`}
     onClick={onClick}
@@ -71,8 +73,8 @@ const GameCard: React.FC<Props> = ({ game, onClick, mine }) => (
       <span className="tv">{game.broadcasts.join(', ')}</span>
       <span className="tag">{conferenceTag(game)}</span>
     </div>
-    <TeamRow game={game} side="away" />
-    <TeamRow game={game} side="home" />
+    <TeamRow game={game} side="away" scored={scored?.[game.away.id]} />
+    <TeamRow game={game} side="home" scored={scored?.[game.home.id]} />
     <div className="c-foot"><Footer game={game} /></div>
   </button>
 );

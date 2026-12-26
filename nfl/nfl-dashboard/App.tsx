@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Division, Game, GameStatus, TeamSchedule } from './types';
 import { fetchNflScoreboard, fetchStandings, fetchTeamSchedule } from './services/espnService';
 import { getNflToday, formatDisplayDate } from './utils/nflDate';
+import { useScored } from './utils/scores';
 import GameCard from './components/GameCard';
 import GameDetail from './components/GameDetail';
 import TeamView, { MAX_FAVS, MyTeamPanel, StandingsPanel } from './components/TeamView';
@@ -42,6 +43,8 @@ function App() {
   const [standings, setStandings] = useState<Division[] | null | undefined>(undefined);
   const [schedule, setSchedule] = useState<TeamSchedule | null | undefined>(undefined);
   const [games, setGames] = useState<Game[]>([]);
+  // V38: who scored in the last two minutes.
+  const [scored, noteScored] = useScored();
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
   const [isLoading, setIsLoading] = useState(true);
@@ -141,11 +144,14 @@ function App() {
 
     gamesRef.current = nextGames;
     setGames(nextGames);
-    if (data) setLastUpdate(new Date());
+    if (data) {
+      setLastUpdate(new Date());
+      noteScored(data.map(g => ({ id: g.id, lastPlay: g.lastPlay, teams: [g.awayTeam, g.homeTeam] })));
+    }
     console.log('[Dashboard] Updated at:', new Date().toLocaleTimeString());
     setIsLoading(false);
     return nextGames;
-  }, [apiDateParam]);
+  }, [apiDateParam, noteScored]);
 
   useEffect(() => {
     let cancelled = false;
@@ -337,7 +343,7 @@ function App() {
         <div style={{ minWidth: 0 }}>
           {view === 'team' ? (
             <TeamView standings={standings} favIds={favIds} favId={favId} onView={setViewId} onSetFavs={setFavs} schedule={schedule}
-              weekCard={favGameThisWeek ? <GameCard game={favGameThisWeek} mine favIds={favIds} onClick={() => openGame(favGameThisWeek.id)} /> : null} />
+              weekCard={favGameThisWeek ? <GameCard game={favGameThisWeek} mine favIds={favIds} scored={scored[favGameThisWeek.id]} onClick={() => openGame(favGameThisWeek.id)} /> : null} />
           ) : (
             <>
               <div className="view-title"><h2>{displayLabel}</h2>{subtitle && <p>{subtitle}</p>}</div>
@@ -348,7 +354,7 @@ function App() {
                   <section key={name} className="group">
                     <h3 className="group-h">{name} <span className="cnt">{list.length}</span></h3>
                     <div className="grid">
-                      {list.map(game => <GameCard key={game.id} game={game} mine={isMine(game)} favIds={favIds} onClick={() => openGame(game.id)} />)}
+                      {list.map(game => <GameCard key={game.id} game={game} mine={isMine(game)} favIds={favIds} scored={scored[game.id]} onClick={() => openGame(game.id)} />)}
                     </div>
                   </section>
                 ))
@@ -369,7 +375,7 @@ function App() {
       </main>
       <footer className="note wrap">Scores, schedules, standings and lines from ESPN. Kickoff times in your time zone. The board refreshes every 30 seconds while a game is live.</footer>
 
-      {selectedGame && <GameDetail game={selectedGame} onClose={() => setSelectedGameId(null)} />}
+      {selectedGame && <GameDetail game={selectedGame} scored={scored[selectedGame.id]} onClose={() => setSelectedGameId(null)} />}
     </div>
   );
 }

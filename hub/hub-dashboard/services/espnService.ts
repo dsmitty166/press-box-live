@@ -61,6 +61,7 @@ const mapEvent = (sport: SportKey, feed: Feed, e: any): Tile | null => {
   const away = c?.competitors?.find((x: any) => x.homeAway === 'away');
   if (!home || !away) return null;
   const t = c.status?.type || e.status?.type || {};
+  const sit = c.situation;
   return {
     id: String(e.id),
     sport,
@@ -73,6 +74,8 @@ const mapEvent = (sport: SportKey, feed: Feed, e: any): Tile | null => {
     away: side(away),
     home: side(home),
     note: (c.notes || [])[0]?.headline || '',
+    redZone: t.state === 'in' && t.name !== 'STATUS_HALFTIME' && sit?.isRedZone ? String(sit.possession ?? '') : '',
+    lastPlay: [sit?.lastPlay?.type?.text, sit?.lastPlay?.text].filter(Boolean).join(' '),
   };
 };
 

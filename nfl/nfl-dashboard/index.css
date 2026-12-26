@@ -290,3 +290,13 @@ h1, h2, h3, h4, h5, p { margin-top: 0; }
 .pbl-bar a:hover, .pbl-bar a:focus-visible { text-decoration: underline; }
 table.box .pos { color: var(--muted); font-family: var(--font-num); font-weight: 500; font-size: 12px; }
 .panel-note.flush { padding-left: 0; }
+
+/* V38: a team that just scored (two minutes) and the red zone tag */
+.team.scored { background: color-mix(in srgb, var(--win) 16%, transparent); animation: scored 1s ease-in-out 3; }
+.team.scored .score, .board .side.scored .bs { color: var(--win); }
+@keyframes scored { 50% { background: color-mix(in srgb, var(--win) 45%, transparent); } }
+.pts { display: inline-block; font-family: var(--font-num); font-weight: 700; font-size: 11px; line-height: 1.4; letter-spacing: .06em; color: var(--surface); background: var(--win); padding: 0 6px; border-radius: 3px; white-space: nowrap; }
+.board .side { align-self: start; }
+.board .pts { font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .team.scored { animation: none; } }
+.rz { flex: none; font-family: var(--font-num); font-weight: 700; font-size: 11px; letter-spacing: .06em; color: var(--live); background: var(--live-soft); padding: 1px 6px; border-radius: 3px; }
