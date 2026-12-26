@@ -41,7 +41,7 @@ Today's games across every sport, with games in progress first.
 
 ## The apps
 
-**Gridiron Live (NFL):** the day's or the week's games. A live game shows the down and distance and the ball's place on the field. Details have scoring plays, player stats and, before kickoff, the betting line and projected winner. There's a halftime show and standings beside the games.
+**Gridiron Live (NFL):** the day's or the week's games. A live game shows the down and distance and the ball's place on the field. Details have scoring plays, player stats and, before kickoff, the betting line, projected winner and injury report. There's a halftime show and standings beside the games.
 
 <img src="docs/screenshots/nfl-game-phone.png" alt="Gridiron Live on a phone: a game's situation, field-position bar and scoring plays" width="300">
 

@@ -96,6 +96,14 @@ export interface GameOdds {
   awayWinProbability: number; // 0-100, de-vigged implied probability
 }
 
+export interface Injury {
+  teamId: string;   // matches Team.id
+  name: string;
+  position: string; // "LB"
+  status: string;   // Out, Doubtful, Questionable, Injured Reserve; Inactive for a healthy player
+  detail: string;   // "Ankle, sprain", "Coach's Decision"
+}
+
 // ---- My Team (V34, 2026-11-11) ----
 
 export interface StandingRow {

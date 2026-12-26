@@ -1,6 +1,6 @@
 
 import {
-  Division, ScheduleEntry, StandingRow, TeamSchedule, Game, GameStatus, Team, PlayerStats, GameOdds, ScoringPlay } from '../types';
+  Division, ScheduleEntry, StandingRow, TeamSchedule, Game, GameStatus, Team, PlayerStats, GameOdds, Injury, ScoringPlay } from '../types';
 
 // Through this app's own nginx (`espn/...` -> https://site.api.espn.com/...; Vite
 // does the same in `npm run dev`), relative to the page so it also works under
@@ -79,7 +79,8 @@ const fetchScoreboardForSingleDate = async (date?: string): Promise<Game[]> => {
       const statusType = event.status?.type?.name;
       
       let status = GameStatus.SCHEDULED;
-      if (statusType === 'STATUS_IN_PROGRESS') status = GameStatus.LIVE;
+      // END_PERIOD: the break after a quarter
+      if (statusType === 'STATUS_IN_PROGRESS' || statusType === 'STATUS_END_PERIOD') status = GameStatus.LIVE;
       if (statusType === 'STATUS_HALFTIME') status = GameStatus.HALFTIME;
       if (statusType === 'STATUS_FINAL') status = GameStatus.FINAL;
 
@@ -188,7 +189,7 @@ export const fetchSingleGame = async (gameId: string): Promise<Game | null> => {
     const statusType = status?.type?.name;
 
     let gameStatus = GameStatus.SCHEDULED;
-    if (statusType === 'STATUS_IN_PROGRESS') gameStatus = GameStatus.LIVE;
+    if (statusType === 'STATUS_IN_PROGRESS' || statusType === 'STATUS_END_PERIOD') gameStatus = GameStatus.LIVE;
     if (statusType === 'STATUS_HALFTIME') gameStatus = GameStatus.HALFTIME;
     if (statusType === 'STATUS_FINAL') gameStatus = GameStatus.FINAL;
 
@@ -252,41 +253,73 @@ export const fetchSingleGame = async (gameId: string): Promise<Game | null> => {
 };
 
 /**
- * Fetches the real sportsbook line (spread, moneyline, over/under) ESPN has
- * on file for a game, if one has been posted yet. Returns null if no line
- * is available (e.g. very early preseason scheduling).
+ * The real sportsbook line (spread, moneyline, over/under) ESPN has on file
+ * for a game, or null if none is posted yet (e.g. very early preseason
+ * scheduling).
  */
-export const fetchGameOdds = async (gameId: string): Promise<GameOdds | null> => {
+const mapOdds = (data: any): GameOdds | null => {
+  const entry = data.pickcenter?.[0];
+  const homeOdds = entry?.homeTeamOdds;
+  const awayOdds = entry?.awayTeamOdds;
+  if (!entry || !homeOdds || !awayOdds || homeOdds.moneyLine == null || awayOdds.moneyLine == null) {
+    return null;
+  }
+
+  const homeImplied = moneylineToImpliedProbability(homeOdds.moneyLine);
+  const awayImplied = moneylineToImpliedProbability(awayOdds.moneyLine);
+  const total = homeImplied + awayImplied;
+  const homeWinProbability = Math.round((homeImplied / total) * 100);
+
+  return {
+    provider: entry.provider?.name || 'Sportsbook',
+    spread: Math.abs(entry.spread ?? 0),
+    favoriteTeamId: homeOdds.favorite ? homeOdds.teamId : awayOdds.teamId,
+    overUnder: entry.overUnder ?? 0,
+    homeMoneyline: homeOdds.moneyLine,
+    awayMoneyline: awayOdds.moneyLine,
+    homeWinProbability,
+    awayWinProbability: 100 - homeWinProbability,
+  };
+};
+
+/**
+ * Both teams' injuries, in ESPN's order (latest update first). ESPN sends at
+ * most 5 players a team. Healthy players a team leaves out of its game-day
+ * squad are in the same list as "Out", with "Coach's Decision" for the injury:
+ * they become "Inactive" and go last.
+ */
+const mapInjuries = (data: any): Injury[] => {
+  const given = (s?: string) => (s && s !== 'Not Specified' ? s : '');
+  const injured: Injury[] = [];
+  const healthy: Injury[] = [];
+  for (const t of data.injuries || []) {
+    for (const i of t.injuries || []) {
+      const type = given(i.details?.type);
+      const kind = given(i.details?.detail);
+      const isHealthy = /^coach/i.test(type);
+      (isHealthy ? healthy : injured).push({
+        teamId: t.team?.id || '',
+        name: i.athlete?.displayName || '',
+        position: i.athlete?.position?.abbreviation || '',
+        status: isHealthy ? 'Inactive' : i.status || '',
+        // "Knee - MCL, sprain", but "Concussion" once
+        detail: type && kind && kind !== type ? `${type}, ${kind.toLowerCase()}` : type || kind,
+      });
+    }
+  }
+  return [...injured, ...healthy];
+};
+
+/** What the details show before kickoff, from one `summary` request. */
+export const fetchPregame = async (gameId: string): Promise<{ odds: GameOdds | null, injuries: Injury[] }> => {
   try {
     const response = await fetch(`${BASE_URL}/summary?event=${gameId}`);
     if (!response.ok) throw new Error('Network response was not ok');
     const data = await response.json();
-
-    const entry = data.pickcenter?.[0];
-    const homeOdds = entry?.homeTeamOdds;
-    const awayOdds = entry?.awayTeamOdds;
-    if (!entry || !homeOdds || !awayOdds || homeOdds.moneyLine == null || awayOdds.moneyLine == null) {
-      return null;
-    }
-
-    const homeImplied = moneylineToImpliedProbability(homeOdds.moneyLine);
-    const awayImplied = moneylineToImpliedProbability(awayOdds.moneyLine);
-    const total = homeImplied + awayImplied;
-    const homeWinProbability = Math.round((homeImplied / total) * 100);
-
-    return {
-      provider: entry.provider?.name || 'Sportsbook',
-      spread: Math.abs(entry.spread ?? 0),
-      favoriteTeamId: homeOdds.favorite ? homeOdds.teamId : awayOdds.teamId,
-      overUnder: entry.overUnder ?? 0,
-      homeMoneyline: homeOdds.moneyLine,
-      awayMoneyline: awayOdds.moneyLine,
-      homeWinProbability,
-      awayWinProbability: 100 - homeWinProbability,
-    };
+    return { odds: mapOdds(data), injuries: mapInjuries(data) };
   } catch (error) {
-    console.error('Error fetching game odds:', error);
-    return null;
+    console.error('Error fetching the pre-game details:', error);
+    return { odds: null, injuries: [] };
   }
 };
 
