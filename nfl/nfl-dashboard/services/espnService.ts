@@ -79,7 +79,8 @@ const fetchScoreboardForSingleDate = async (date?: string): Promise<Game[]> => {
       const statusType = event.status?.type?.name;
       
       let status = GameStatus.SCHEDULED;
-      if (statusType === 'STATUS_IN_PROGRESS') status = GameStatus.LIVE;
+      // END_PERIOD: the break after a quarter
+      if (statusType === 'STATUS_IN_PROGRESS' || statusType === 'STATUS_END_PERIOD') status = GameStatus.LIVE;
       if (statusType === 'STATUS_HALFTIME') status = GameStatus.HALFTIME;
       if (statusType === 'STATUS_FINAL') status = GameStatus.FINAL;
 
@@ -188,7 +189,7 @@ export const fetchSingleGame = async (gameId: string): Promise<Game | null> => {
     const statusType = status?.type?.name;
 
     let gameStatus = GameStatus.SCHEDULED;
-    if (statusType === 'STATUS_IN_PROGRESS') gameStatus = GameStatus.LIVE;
+    if (statusType === 'STATUS_IN_PROGRESS' || statusType === 'STATUS_END_PERIOD') gameStatus = GameStatus.LIVE;
     if (statusType === 'STATUS_HALFTIME') gameStatus = GameStatus.HALFTIME;
     if (statusType === 'STATUS_FINAL') gameStatus = GameStatus.FINAL;
 
