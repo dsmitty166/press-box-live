@@ -5,6 +5,7 @@ import {
   BoardFilter, filterGames, groupByConference, groupByDay, groupForConference, isConferenceGame, isLive,
 } from './utils/games';
 import { formatDisplayDate } from './utils/date';
+import { useScored } from './utils/scores';
 import GameCard from './components/GameCard';
 import GameDetail from './components/GameDetail';
 import { RankingsPanel, StandingsPanel } from './components/SidePanels';
@@ -49,6 +50,8 @@ function App() {
   const [filter, setFilter] = useState<BoardFilter>(readStoredFilter);
   const [board, setBoard] = useState<Scoreboard | null>(null);
   const [games, setGames] = useState<Game[]>([]);
+  // V10: who scored in the last two minutes.
+  const [scored, noteScored] = useScored();
   // The week ESPN calls current, learned from the first (week-less) fetch.
   const [currentWeek, setCurrentWeek] = useState<WeekRef | null>(null);
   // The week being viewed; null means "whatever is current".
@@ -99,6 +102,7 @@ function App() {
     if (result) {
       setBoard(result);
       setLastUpdate(new Date());
+      noteScored(result.games.map(g => ({ id: g.id, lastPlay: g.situation?.lastPlay || '', teams: [g.away, g.home] })));
       if (!viewedWeek) setCurrentWeek({ season: result.season, week: result.week });
     }
     setLoadFailed(!result && !isBackgroundRefresh);
@@ -106,7 +110,7 @@ function App() {
     setGames(next);
     setIsLoading(false);
     return next;
-  }, [viewedWeek, viewKey]);
+  }, [viewedWeek, viewKey, noteScored]);
 
   // Self-rescheduling poll (NFL V22): each fetch's own result picks the next
   // delay — 30s while anything is live, 60s otherwise. Only the current
@@ -273,7 +277,7 @@ function App() {
         {view === 'team' ? (
           <div className="team-view">
             <TeamView teams={teams} favId={favId} favIds={favIds} onView={setViewId} onSetFavs={setFavs} schedule={schedule} rankings={rankings}
-              weekCard={favGame ? <GameCard game={favGame} mine onClick={() => setSelectedGameId(favGame.id)} /> : null} />
+              weekCard={favGame ? <GameCard game={favGame} mine scored={scored[favGame.id]} onClick={() => setSelectedGameId(favGame.id)} /> : null} />
           </div>
         ) : (<>
         <div className="rail" role="group" aria-label="Filter by conference">
@@ -311,7 +315,7 @@ function App() {
                 <div className="group" key={group.key}>
                   <h3 className="group-h">{group.title} <span className="cnt">{group.games.length}</span></h3>
                   <div className="grid">
-                    {group.games.map(g => <GameCard key={g.id} game={g} mine={isMine(g)} onClick={() => setSelectedGameId(g.id)} />)}
+                    {group.games.map(g => <GameCard key={g.id} game={g} mine={isMine(g)} scored={scored[g.id]} onClick={() => setSelectedGameId(g.id)} />)}
                   </div>
                 </div>
               ))
@@ -329,7 +333,7 @@ function App() {
         </>)}
       </main>
 
-      {selectedGame && <GameDetail game={selectedGame} onClose={closeDetail} />}
+      {selectedGame && <GameDetail game={selectedGame} scored={scored[selectedGame.id]} onClose={closeDetail} />}
     </>
   );
 }

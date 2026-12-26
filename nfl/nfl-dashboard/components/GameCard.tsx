@@ -12,6 +12,8 @@ interface Props {
   mine?: boolean;
   /** The favorites' ids (V37: up to 5), for the ★ beside their names. */
   favIds?: string[];
+  /** Teams that scored in the last two minutes (V38): team id -> "TOUCHDOWN". */
+  scored?: Record<string, string>;
 }
 
 /** The possession football (V36). */
@@ -35,11 +37,11 @@ export const StatusPill: React.FC<{ game: Game }> = ({ game }) => {
   return <span className="pill pre">{formatKickoffTime(game.startTime)}</span>;
 };
 
-const TeamRow: React.FC<{ game: Game; team: Team; other: Team; favIds?: string[] }> = ({ game, team, other, favIds }) => {
+const TeamRow: React.FC<{ game: Game; team: Team; other: Team; favIds?: string[]; scored?: string }> = ({ game, team, other, favIds, scored }) => {
   const isLive = game.status === GameStatus.LIVE;
   const lost = game.status === GameStatus.FINAL && team.score < other.score;
   return (
-    <div className={`team${lost ? ' lost' : ''}`}>
+    <div className={`team${lost ? ' lost' : ''}${scored ? ' scored' : ''}`}>
       <TeamLogo logo={team.logo} abbreviation={team.abbreviation} color={team.color} />
       <div className="t-name">
         <div className="nm">
@@ -47,7 +49,7 @@ const TeamRow: React.FC<{ game: Game; team: Team; other: Team; favIds?: string[]
           {favIds?.includes(team.id) && <span className="fav">★</span>}
           {isLive && team.possession && <Ball />}
         </div>
-        <div className="rec">{team.record || ''}</div>
+        <div className="rec">{scored ? <span className="pts">{scored}</span> : team.record || ''}</div>
       </div>
       {isLive ? <Pips n={team.timeoutsLeft} /> : <span />}
       <span className="score">{game.status === GameStatus.SCHEDULED ? '' : team.score}</span>
@@ -55,7 +57,7 @@ const TeamRow: React.FC<{ game: Game; team: Team; other: Team; favIds?: string[]
   );
 };
 
-const GameCard: React.FC<Props> = ({ game, onClick, mine, favIds }) => {
+const GameCard: React.FC<Props> = ({ game, onClick, mine, favIds, scored }) => {
   const isLive = game.status === GameStatus.LIVE;
   const isHalftime = game.status === GameStatus.HALFTIME;
   const dd = isLive && game.down > 0 ? `${ordinal(game.down)} & ${game.distance}` : '';
@@ -69,10 +71,10 @@ const GameCard: React.FC<Props> = ({ game, onClick, mine, favIds }) => {
         {dd && <span className="dd">{dd}</span>}
         {mine && <span className="star">★ My Team</span>}
       </div>
-      <TeamRow game={game} team={game.awayTeam} other={game.homeTeam} favIds={favIds} />
-      <TeamRow game={game} team={game.homeTeam} other={game.awayTeam} favIds={favIds} />
+      <TeamRow game={game} team={game.awayTeam} other={game.homeTeam} favIds={favIds} scored={scored?.[game.awayTeam.id]} />
+      <TeamRow game={game} team={game.homeTeam} other={game.awayTeam} favIds={favIds} scored={scored?.[game.homeTeam.id]} />
       {isLive && game.lastPlay ? (
-        <div className="c-foot"><span className="lp">{game.lastPlay}</span></div>
+        <div className="c-foot">{game.redZone && <span className="rz">RED ZONE</span>}<span className="lp">{game.lastPlay}</span></div>
       ) : isHalftime ? (
         <div className="c-foot ht">
           <span className="ht-strip">

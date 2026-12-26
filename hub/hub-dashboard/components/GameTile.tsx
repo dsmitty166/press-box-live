@@ -6,23 +6,29 @@ const TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digi
 
 const Logo: React.FC<{ src: string }> = ({ src }) => src ? <img src={src} alt="" loading="lazy" /> : <span className="lx" />;
 
-/** One game. Soccer lists the home side first (Pitch Live's convention); the rest away first. */
-export const GameTile: React.FC<{ t: Tile; showSport?: boolean }> = ({ t, showSport }) => {
+/**
+ * One game. Soccer lists the home side first (Pitch Live's convention); the rest away first.
+ * V10, football: `scored` has the teams that scored in the last two minutes (team id -> "TOUCHDOWN"),
+ * and the team with the ball in the red zone is tagged.
+ */
+export const GameTile: React.FC<{ t: Tile; showSport?: boolean; scored?: Record<string, string> }> = ({ t, showSport, scored }) => {
   const live = t.state === 'in', post = t.state === 'post';
   const status = live ? <span className="st lv">{t.status}</span>
     : post ? <span className="st fin">{t.status || 'Final'}</span>
     : <span className="st">{t.scheduled ? TIME.format(new Date(t.start)) : t.status}</span>;
   const tag = showSport ? SPORT[t.sport].sport : t.league || t.note;
   const lose = (me: number | null, them: number | null) => post && me != null && them != null && me < them;
+  const flag = (s: Tile['away']) => scored?.[s.id] || (t.redZone && t.redZone === s.id ? 'RED ZONE' : '');
+  const spoken = [t.away, t.home].map(s => flag(s) && `, ${s.name} ${flag(s).toLowerCase()}`).join('');
   const row = (s: Tile['away'], other: Tile['away']) => (
-    <div className={`tm${lose(s.score, other.score) ? ' lose' : ''}`}>
+    <div className={`tm${lose(s.score, other.score) ? ' lose' : ''}${scored?.[s.id] ? ' scored' : ''}`}>
       <Logo src={s.logo} />
-      <span className="nm">{s.rank && <small>{s.rank}</small>}{t.sport === 'soccer' ? s.name : s.abbr}</span>
+      <span className="nm">{s.rank && <small>{s.rank}</small>}{t.sport === 'soccer' ? s.name : s.abbr}{flag(s) && <span className={scored?.[s.id] ? 'pts' : 'rz'}>{flag(s)}</span>}</span>
       <span className="sc">{t.state === 'pre' ? '' : s.score ?? ''}</span>
     </div>
   );
   return (
-    <a className={`tile s-${t.sport}${live ? ' is-live' : ''}`} href={gameLink(t)} aria-label={`${t.away.name} at ${t.home.name}, ${t.status}`}>
+    <a className={`tile s-${t.sport}${live ? ' is-live' : ''}`} href={gameLink(t)} aria-label={`${t.away.name} at ${t.home.name}, ${t.status}${spoken}`}>
       <div className="t-top"><span className="tag">{tag}</span>{status}</div>
       {t.sport === 'soccer' ? <>{row(t.home, t.away)}{row(t.away, t.home)}</> : <>{row(t.away, t.home)}{row(t.home, t.away)}</>}
       {showSport && t.note && <span className="note">{t.note}</span>}

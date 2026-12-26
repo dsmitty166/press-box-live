@@ -128,6 +128,7 @@ const fetchScoreboardForSingleDate = async (date?: string): Promise<Game[]> => {
         week: event.week?.number ?? null,
         tv: (competition.broadcasts || []).flatMap((b: any) => b.names || []),
         venue: competition.venue?.fullName || '',
+        redZone: status === GameStatus.LIVE && !!situation?.isRedZone,
       };
     }).filter((g: any): g is Game => g !== null);
 };

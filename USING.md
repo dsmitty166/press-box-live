@@ -34,6 +34,7 @@ Today's games across every sport, with games in progress first.
 - **One section per sport** follows, each with a link to its app. A sport with no games today takes a single line saying when its next games are.
 - **The row of sport buttons** jumps to a sport's section. **Live now** shows only games in progress.
 - **Leagues**, at the right end of that row, hides the leagues you don't follow: uncheck a sport, or just some of the soccer leagues. Games for teams you've picked still show in My Teams. Like favorites, this is saved in the browser you're using.
+- **Football:** a team that scores is highlighted for 2 minutes with the kind of score (TOUCHDOWN, FIELD GOAL, …), and a team with the ball inside the other team's 20 is marked RED ZONE. Gridiron Live and NCAAF Live do the same.
 - **Tap a game** to open it in its own app, straight into its details.
 
 <img src="docs/screenshots/press-box-live-phone-dark.png" alt="Press Box Live on a phone in dark mode" width="300">

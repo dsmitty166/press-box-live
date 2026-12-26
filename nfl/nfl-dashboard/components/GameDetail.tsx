@@ -12,6 +12,8 @@ import { formatKickoffTime, formatDisplayDate } from '../utils/nflDate';
 interface Props {
   game: Game;
   onClose: () => void;
+  /** Teams that scored in the last two minutes (V38): team id -> "TOUCHDOWN". */
+  scored?: Record<string, string>;
 }
 
 // NFL.com's own game-highlights page has short "IN GAME HIGHLIGHT" clips —
@@ -49,7 +51,7 @@ const buildNflComGameUrl = (game: Game): string | null => {
   return `https://www.nfl.com/games/${slugify(awayTeam.nickname)}-at-${slugify(homeTeam.nickname)}-${seasonYear}-${typeSlug}-${nflWeek}?tab=${tab}`;
 };
 
-const GameDetail: React.FC<Props> = ({ game, onClose }) => {
+const GameDetail: React.FC<Props> = ({ game, onClose, scored }) => {
   const [liveGame, setLiveGame] = useState<Game>(game);
   const [isStatsLoading, setIsStatsLoading] = useState(true);
   const [statsView, setStatsView] = useState<'offense' | 'defense'>('offense');
@@ -80,13 +82,14 @@ const GameDetail: React.FC<Props> = ({ game, onClose }) => {
   // comment on fetchSingleGame's mapTeam in espnService.ts. App.tsx already
   // re-polls /scoreboard every 60s and hands down a fresh `game` prop, so
   // overlay its timeout counts onto liveGame here instead of re-fetching.
+  // V38: its scores too, so the number changes along with the highlight.
   useEffect(() => {
     setLiveGame(prev => ({
       ...prev,
-      homeTeam: { ...prev.homeTeam, timeoutsLeft: game.homeTeam.timeoutsLeft },
-      awayTeam: { ...prev.awayTeam, timeoutsLeft: game.awayTeam.timeoutsLeft },
+      homeTeam: { ...prev.homeTeam, timeoutsLeft: game.homeTeam.timeoutsLeft, score: game.homeTeam.score },
+      awayTeam: { ...prev.awayTeam, timeoutsLeft: game.awayTeam.timeoutsLeft, score: game.awayTeam.score },
     }));
-  }, [game.homeTeam.timeoutsLeft, game.awayTeam.timeoutsLeft]);
+  }, [game.homeTeam.timeoutsLeft, game.awayTeam.timeoutsLeft, game.homeTeam.score, game.awayTeam.score]);
 
   useEffect(() => {
     const loadDetailedStats = async () => {
@@ -189,8 +192,9 @@ const GameDetail: React.FC<Props> = ({ game, onClose }) => {
     const t = k === 'home' ? liveGame.homeTeam : liveGame.awayTeam;
     const o = k === 'home' ? liveGame.awayTeam : liveGame.homeTeam;
     const lost = isFinal && t.score < o.score;
+    const points = scored?.[t.id];
     return (
-      <div className={`side${lost ? ' lost' : ''}`}>
+      <div className={`side${lost ? ' lost' : ''}${points ? ' scored' : ''}`}>
         <TeamLogo logo={t.logo} abbreviation={t.abbreviation} color={t.color} />
         <div className="bn">{t.name}{(isLive || isHalftime) && t.possession && <Ball />}</div>
         <div className="br">
@@ -198,6 +202,7 @@ const GameDetail: React.FC<Props> = ({ game, onClose }) => {
           {isLive && <><Pips n={t.timeoutsLeft} /> {t.timeoutsLeft} TO</>}
         </div>
         {!isScheduled && <div className="bs">{t.score}</div>}
+        {points && <span className="pts">{points}</span>}
       </div>
     );
   };
@@ -222,6 +227,10 @@ const GameDetail: React.FC<Props> = ({ game, onClose }) => {
     );
   };
 
+  // The flag comes from the scoreboard and the spot from /summary, each on its
+  // own 30-second refresh: no tag while the spot shown is outside the 20.
+  const yard = /\d+/.exec(liveGame.yardLine || '');
+  const inRedZone = game.redZone && (!yard || +yard[0] <= 20);
   const possTeam = liveGame.awayTeam.possession ? liveGame.awayTeam : liveGame.homeTeam.possession ? liveGame.homeTeam : null;
   const nflComUrl = buildNflComGameUrl(liveGame);
 
@@ -253,6 +262,7 @@ const GameDetail: React.FC<Props> = ({ game, onClose }) => {
               {liveGame.down > 0 && <span className="chip">{ordinal(liveGame.down)} &amp; {liveGame.distance}</span>}
               {liveGame.yardLine && <span className="yl">Ball on {liveGame.yardLine}</span>}
               {possTeam && <span>{possTeam.abbreviation} ball</span>}
+              {inRedZone && <span className="rz">RED ZONE</span>}
             </div>
             <p className="lastplay">{liveGame.lastPlay}</p>
             {fieldBar()}

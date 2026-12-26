@@ -279,3 +279,12 @@ table.ps td small { color: var(--muted); font-weight: 400; margin-left: 6px; fon
 .fb-mini button { border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 2px; cursor: pointer; display: inline-grid; place-items: center; min-width: 26px; min-height: 26px; font-family: var(--font-num); font-weight: 700; font-size: 11px; color: var(--ink); }
 .fb-mini button[aria-pressed="true"] { border-color: var(--ink); background: var(--surface-2); }
 .fb-mini img, .fb-mini .logo { width: 22px; height: 22px; object-fit: contain; }
+
+/* V10: a team that just scored (two minutes) and the red zone tag */
+.team.scored { background: color-mix(in srgb, var(--win) 16%, transparent); animation: scored 1s ease-in-out 3; }
+.team.scored .score, .board .side.scored .bs { color: var(--win); }
+@keyframes scored { 50% { background: color-mix(in srgb, var(--win) 45%, transparent); } }
+.pts { display: inline-block; font-family: var(--font-num); font-weight: 700; font-size: 11px; line-height: 1.4; letter-spacing: .06em; color: var(--surface); background: var(--win); padding: 0 6px; border-radius: 3px; white-space: nowrap; }
+.board .side { align-self: start; }
+.board .pts { font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .team.scored { animation: none; } }
